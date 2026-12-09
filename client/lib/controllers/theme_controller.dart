@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_settings_service.dart';
 import '../services/audio_service.dart';
 
-/// Derives the app's seed colour from the cover of the current track.
+/// Derives the app's seed colour from the cover of the current track, and
+/// keeps the user's choice of light, dark or system theme.
 class ThemeController extends ChangeNotifier {
   final AudioService _audioService;
+  final AppSettingsService? _settings;
   Color _seedColor = _defaultSeedColor;
+  ThemeMode _themeMode;
 
   /// Cover the current colour was computed from (or is being computed from).
   String? _imageUrl;
@@ -14,9 +18,24 @@ class ThemeController extends ChangeNotifier {
   static const Color _defaultSeedColor = Colors.deepPurple;
 
   Color get seedColor => _seedColor;
+  ThemeMode get themeMode => _themeMode;
 
-  ThemeController(this._audioService) {
+  /// [settings] stores the theme choice; [themeMode] is the stored one, read
+  /// before the first frame so the app does not flash the wrong theme.
+  ThemeController(
+    this._audioService, {
+    AppSettingsService? settings,
+    ThemeMode themeMode = ThemeMode.system,
+  }) : _settings = settings,
+       _themeMode = themeMode {
     _audioService.addListener(_onTrackChanged);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (mode == _themeMode) return;
+    _themeMode = mode;
+    notifyListeners();
+    await _settings?.setThemeMode(mode);
   }
 
   void _onTrackChanged() {

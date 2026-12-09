@@ -18,6 +18,7 @@ import 'controllers/friends_controller.dart';
 import 'controllers/invitations_controller.dart';
 import 'controllers/room_controller.dart';
 import 'controllers/theme_controller.dart';
+import 'services/app_settings_service.dart';
 import 'services/audio_service.dart';
 import 'services/media_notification.dart';
 import 'widgets/battery_optimization_dialog.dart';
@@ -65,6 +66,9 @@ Future<void> main() async {
     );
   }
 
+  // The theme choice is read before the first frame: no flash of the wrong one.
+  final settings = await AppSettingsService.getInstance();
+
   logger.info('App started');
 
   runApp(
@@ -85,8 +89,18 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => FriendsController()),
         ChangeNotifierProvider(create: (_) => InvitationsController()),
         ChangeNotifierProxyProvider<AudioService, ThemeController>(
-          create: (context) => ThemeController(context.read<AudioService>()),
-          update: (_, audio, previous) => previous ?? ThemeController(audio),
+          create: (context) => ThemeController(
+            context.read<AudioService>(),
+            settings: settings,
+            themeMode: settings.themeMode,
+          ),
+          update: (_, audio, previous) =>
+              previous ??
+              ThemeController(
+                audio,
+                settings: settings,
+                themeMode: settings.themeMode,
+              ),
         ),
       ],
       child: const MyApp(),
@@ -213,7 +227,10 @@ class _MyAppState extends State<MyApp> {
       builder: (context, themeController, _) {
         return MaterialApp(
           title: 'Music Room',
-          theme: AppTheme.darkThemeWithSeed(themeController.seedColor),
+          // Light and dark both follow the colour of the current cover.
+          theme: AppTheme.lightThemeWithSeed(themeController.seedColor),
+          darkTheme: AppTheme.darkThemeWithSeed(themeController.seedColor),
+          themeMode: themeController.themeMode,
           navigatorKey: navigatorKey,
           home: Consumer<AuthController>(
             builder: (context, auth, _) {

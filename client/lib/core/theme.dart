@@ -15,12 +15,18 @@ class AppTheme {
     horizontal: spacingMd,
   );
 
-  static ThemeData get darkTheme => darkThemeWithSeed(Colors.deepPurple);
+  static ThemeData lightThemeWithSeed(Color seedColor) =>
+      themeWithSeed(seedColor, Brightness.light);
 
-  static ThemeData darkThemeWithSeed(Color seedColor) {
+  static ThemeData darkThemeWithSeed(Color seedColor) =>
+      themeWithSeed(seedColor, Brightness.dark);
+
+  /// The app's theme in either brightness, built around [seedColor] (the
+  /// colour of the current cover), so light and dark follow the music alike.
+  static ThemeData themeWithSeed(Color seedColor, Brightness brightness) {
     final cs = ColorScheme.fromSeed(
       seedColor: seedColor,
-      brightness: Brightness.dark,
+      brightness: brightness,
       contrastLevel: 0.5,
     );
 

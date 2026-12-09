@@ -301,7 +301,7 @@ class _RoomList extends StatelessWidget {
                       'Be the first to create one!',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.grey.shade500,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -372,13 +372,17 @@ class _InvitationsDrawer extends StatelessWidget {
               child: invitations.isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : pending.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Padding(
                         padding: AppTheme.paddingMd,
                         child: Text(
                           'No pending invitations',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     )

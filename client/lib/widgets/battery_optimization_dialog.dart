@@ -22,7 +22,7 @@ Future<void> showBatteryOptimizationDialog(BuildContext context) async {
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
       title: const Text('Battery Optimization'),
-      content: const Column(
+      content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -32,7 +32,10 @@ Future<void> showBatteryOptimizationDialog(BuildContext context) async {
           SizedBox(height: 16),
           Text(
             'This prevents the app from being killed in the background while playing music.',
-            style: TextStyle(fontSize: 14, color: Colors.grey),
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
