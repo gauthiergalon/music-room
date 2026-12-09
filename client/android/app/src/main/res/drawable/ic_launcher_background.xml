@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-  <item android:drawable="@android:color/transparent" />
-</layer-list>
+<!-- Deep purple, the default colour of the app's theme (Colors.deepPurple). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+  <solid android:color="#673AB7" />
+</shape>
