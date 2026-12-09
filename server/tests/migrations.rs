@@ -42,13 +42,15 @@ async fn migrations_upgrade_a_legacy_database_and_keep_its_data(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(rooms, 1);
-    // The track that was playing gets a playback identifier.
-    let has_item: bool =
-        sqlx::query_scalar("SELECT current_item IS NOT NULL FROM rooms WHERE name = 'legacy room'")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert!(has_item);
+    // The room stays, but its track was a Tidal id: the switch to Jamendo
+    // clears it, with the playback identifier it got in between.
+    let cleared: bool = sqlx::query_scalar(
+        "SELECT current_track IS NULL AND current_item IS NULL FROM rooms WHERE name = 'legacy room'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(cleared);
 
     // Starting the server a second time is a no-op.
     sqlx::migrate!("./migrations").run(&pool).await.unwrap();

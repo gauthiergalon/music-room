@@ -18,7 +18,7 @@ music-room/
 - **PostgreSQL** for data persistence
 - **JWT** for authentication
 - **Google Sign-In** (ID tokens verified against Google's public keys)
-- **HiFi API** for audio streaming
+- **Jamendo API** for music: a free catalogue of independent music under Creative Commons licences
 
 ### Mobile
 - **Flutter** for iOS, Android, and Web
@@ -53,16 +53,15 @@ cp .env.example .env
 | `GOOGLE_JWKS_URL` | Where Google's signing keys are fetched (default: Google's endpoint) |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | Requests per client and per minute on login, register and password reset (default `30`, `0` disables) |
 
-#### HiFi API (Audio Streaming)
+#### Music (Jamendo)
+Jamendo is free for non-commercial use: create an application on
+https://devportal.jamendo.com to get a Client ID.
+
 | Variable | Description |
 |----------|-------------|
-| `HIFI_API_HOST` | `host[:port]` of the HiFi API (default `localhost:8000`) |
-| `HIFI_API_CLIENT_ID` | HiFi API client ID |
-| `HIFI_API_CLIENT_SECRET` | HiFi API client secret |
-| `HIFI_API_USER_ID` | HiFi user ID |
-| `HIFI_API_ACCESS_TOKEN` | HiFi access token (JWT) |
-| `HIFI_API_REFRESH_TOKEN` | HiFi refresh token (JWT) |
-| `STREAM_PROXY_ALLOWED_HOSTS` | Domains the web audio relay may fetch from (default `tidal.com`) |
+| `JAMENDO_CLIENT_ID` | Client ID of the Jamendo application (required) |
+| `JAMENDO_AUDIO_FORMAT` | Audio streamed to the apps, chosen at deployment: `mp32` (MP3 ~192 kbps, the default) or `flac` (lossless, several times heavier, exact seeking) |
+| `JAMENDO_API_URL` | Jamendo API base URL (default `https://api.jamendo.com/v3.0`), to point at a stand-in |
 
 #### Email / SMTP
 | Variable | Description |
@@ -98,7 +97,7 @@ docker compose up --build
 ```
 
 Inside Compose the backend reaches the other services by their service name, so
-`.env` must use `postgres`, `hifi-api:8000` and `mailhog` as hosts (see
+`.env` must use `postgres` and `mailhog` as hosts (see
 `.env.example`).
 
 Available services:
@@ -106,7 +105,6 @@ Available services:
 - **Swagger UI**: http://localhost:3000/swagger-ui
 - **PostgreSQL**: localhost:5432
 - **Mailhog** (email testing): http://localhost:8025
-- **HiFi API**: localhost:8000
 
 The backend applies the SQL migrations in `server/migrations/` when it starts,
 on a fresh database as well as on an existing one. To change the schema, add a
@@ -194,12 +192,10 @@ server/src/
   room state, so clients stay in sync whatever their local clock says.
 - When the queue is not empty and nothing is playing, the next track starts by
   itself.
-- Tracks are streamed as HLS. Native apps load them straight from the
-  provider. The provider's CDN refuses requests made by a browser, so the web
-  app plays through the backend (`/hifi/stream/...`, signed links) with
-  hls.js (`mobile/web/hls_audio.js`).
+- Tracks are full files from Jamendo (MP3 or FLAC, see `JAMENDO_AUDIO_FORMAT`),
+  which the apps and browsers load straight from Jamendo's servers.
 
 ## API
 
 Swagger documentation is available at `/swagger-ui` once the backend is running.
-The WebSocket protocol is described in `backend/src/dtos/ws.rs`.
+The WebSocket protocol is described in `server/src/dtos/ws.rs`.

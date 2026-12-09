@@ -444,7 +444,7 @@ async fn test_queue_add_refuses_a_track_that_cannot_be_streamed(pool: PgPool) {
 
     // The stream endpoint reports the same reason.
     server
-        .get(&format!("/hifi/track/{UNSTREAMABLE_TRACK_ID}/stream-url"))
+        .get(&format!("/music/track/{UNSTREAMABLE_TRACK_ID}/stream-url"))
         .add_header(axum::http::header::AUTHORIZATION, auth)
         .await
         .assert_status(StatusCode::NOT_FOUND);

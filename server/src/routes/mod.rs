@@ -22,7 +22,7 @@ pub fn app_router(state: AppState) -> Router<AppState> {
         .nest("/rooms", rooms::router(state.clone()))
         .nest("/users", user::router(state.clone()))
         .nest("/friends", friends::router(state.clone()))
-        .nest("/hifi", music::router(state.clone()))
+        .nest("/music", music::router(state.clone()))
         .merge(invitations::router(state.clone()))
         .merge(pages::router(state.clone()))
 }

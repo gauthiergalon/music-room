@@ -13,14 +13,11 @@ use async_trait::async_trait;
 use axum::http::{HeaderValue, header::AUTHORIZATION};
 use axum_test::{TestServer, TestWebSocket};
 use backend::{
-    dtos::music::{AlbumData, ArtistData, SearchData, SearchResponse, TrackItem, TrackResponse},
+    dtos::music::{AlbumData, ArtistData, TrackItem},
     errors::{AppError, ErrorMessage},
     middleware::rate_limit::RateLimiter,
     routes::app_router,
-    services::{
-        email::MemoryMailer, google::GoogleAuth, music_provider::MusicProvider,
-        stream_proxy::StreamProxy,
-    },
+    services::{email::MemoryMailer, google::GoogleAuth, music_provider::MusicProvider},
     state::AppState,
     ws::manager::{DEFAULT_MAX_ROOMS, RoomManager},
 };
@@ -44,8 +41,6 @@ pub const UNSTREAMABLE_TRACK_ID: i64 = 403_403;
 #[derive(Default)]
 pub struct MockMusicProvider {
     pub track_info_calls: AtomicUsize,
-    /// When set, every track streams from this URL instead of a made-up one.
-    pub stream_url: std::sync::Mutex<Option<String>>,
 }
 
 impl MockMusicProvider {
@@ -58,10 +53,9 @@ impl MockMusicProvider {
             id: track_id,
             title: format!("Title {track_id}"),
             duration: 180,
-            audio_quality: None,
             album: Some(AlbumData {
                 title: Some(format!("Album {track_id}")),
-                cover: Some("cover-id".to_string()),
+                cover: Some(format!("https://covers.test/{track_id}.jpg")),
             }),
             artists: Some(vec![ArtistData {
                 name: Some(format!("Artist {track_id}")),
@@ -72,23 +66,8 @@ impl MockMusicProvider {
 
 #[async_trait]
 impl MusicProvider for MockMusicProvider {
-    async fn search_tracks(&self, _query: &str) -> Result<SearchResponse, AppError> {
-        Ok(SearchResponse {
-            version: "test".to_string(),
-            data: SearchData {
-                limit: 25,
-                offset: 0,
-                total_number_of_items: 1,
-                items: vec![Self::track(1)],
-            },
-        })
-    }
-
-    async fn get_track_details(&self, _track_id: i64) -> Result<TrackResponse, AppError> {
-        Ok(TrackResponse {
-            version: "test".to_string(),
-            data: json!({}),
-        })
+    async fn search_tracks(&self, _query: &str) -> Result<Vec<TrackItem>, AppError> {
+        Ok(vec![Self::track(1)])
     }
 
     async fn get_track_info(&self, track_id: i64) -> Result<TrackItem, AppError> {
@@ -100,16 +79,9 @@ impl MusicProvider for MockMusicProvider {
         }
     }
 
-    async fn get_stream_url(
-        &self,
-        track_id: i64,
-        _platform: Option<&str>,
-    ) -> Result<String, AppError> {
+    async fn get_stream_url(&self, track_id: i64) -> Result<String, AppError> {
         if track_id == UNSTREAMABLE_TRACK_ID {
             return Err(AppError::NotFound(ErrorMessage::TrackNotStreamable));
-        }
-        if let Some(url) = self.stream_url.lock().unwrap().clone() {
-            return Ok(url);
         }
         Ok(format!("https://stream.test/{track_id}"))
     }
@@ -121,8 +93,6 @@ pub struct TestConfig {
     pub owner_grace: Duration,
     pub max_rooms: usize,
     pub auth_rate_limit: Option<u32>,
-    /// Hosts the stream relay may fetch from.
-    pub stream_hosts: Vec<String>,
 }
 
 impl Default for TestConfig {
@@ -133,7 +103,6 @@ impl Default for TestConfig {
             owner_grace: Duration::from_millis(300),
             max_rooms: DEFAULT_MAX_ROOMS,
             auth_rate_limit: None,
-            stream_hosts: vec!["stream.test".to_string()],
         }
     }
 }
@@ -160,7 +129,6 @@ impl TestApp {
             google: Arc::new(GoogleAuth::new(GOOGLE_CLIENT_ID, config.google_jwks_url)),
             rooms: Arc::new(RoomManager::new(config.max_rooms, config.owner_grace)),
             music_provider: music.clone(),
-            stream_proxy: Arc::new(StreamProxy::new(JWT_SECRET, config.stream_hosts)),
             mailer: mailer.clone(),
             public_url: PUBLIC_URL.to_string(),
             auth_rate_limiter: config

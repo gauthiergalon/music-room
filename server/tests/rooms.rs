@@ -331,7 +331,7 @@ async fn test_list_shows_the_track_playing_in_each_room(pool: PgPool) {
     assert_eq!(rooms[0]["current_track"], 42);
     assert_eq!(track["id"], 42);
     assert_eq!(track["title"], "Title 42");
-    assert_eq!(track["album"]["cover"], "cover-id");
+    assert_eq!(track["album"]["cover"], "https://covers.test/42.jpg");
     assert!(track["artists"][0]["name"].is_string());
 
     let room = server

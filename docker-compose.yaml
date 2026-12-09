@@ -42,22 +42,5 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
-  hifi-api:
-    build: https://github.com/binimum/hifi-api.git#main
-    env_file: [{ path: .env, required: false }]
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/')\""]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-    environment:
-      - CLIENT_ID=${HIFI_API_CLIENT_ID}
-      - CLIENT_SECRET=${HIFI_API_CLIENT_SECRET}
-      - REFRESH_TOKEN=${HIFI_API_REFRESH_TOKEN}
-      - USER_ID=${HIFI_API_USER_ID}
-      - ACCESS_TOKEN=${HIFI_API_ACCESS_TOKEN}
-    ports:
-      - "127.0.0.1:8000:8000"
-
 volumes:
   postgres_data:

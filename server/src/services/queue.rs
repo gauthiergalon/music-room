@@ -43,7 +43,7 @@ pub async fn create(
     // Refuse a track nobody will be able to play instead of letting the room
     // get stuck on it. The resolved URL is cached, so the listeners' requests
     // that follow do not pay for it again.
-    state.music_provider.get_stream_url(track_id, None).await?;
+    state.music_provider.get_stream_url(track_id).await?;
     queue_repo::create(&state.pool, room_id, track_id).await?;
 
     // No-op unless the room has no current track.

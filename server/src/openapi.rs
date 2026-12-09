@@ -11,8 +11,8 @@ use utoipa::{
 const BEARER_AUTH: &str = "bearer_auth";
 
 /// Every route requires the access token unless its annotation says
-/// `security(())`: the routes of `/auth`, which hand out the tokens, and the
-/// stream relay, whose links carry their own signature. This mirrors where
+/// `security(())`: the routes of `/auth`, which hand out the tokens. This
+/// mirrors where
 /// `auth_middleware` is applied in the routers.
 #[derive(OpenApi)]
 #[openapi(
@@ -60,11 +60,9 @@ const BEARER_AUTH: &str = "bearer_auth";
         crate::handlers::friends::reject_request,
         crate::handlers::friends::remove,
 
-        // Hifi endpoints
+        // Music endpoints
         crate::handlers::music::search,
         crate::handlers::music::get_stream_url,
-        crate::handlers::music::stream_playlist,
-        crate::handlers::music::stream_segment,
 
         // Invitations endpoints
         crate::handlers::invitations::invite,
@@ -110,9 +108,8 @@ const BEARER_AUTH: &str = "bearer_auth";
             crate::dtos::friend::FriendRequestDto,
             crate::dtos::friend::FriendResponseDto,
 
-            // Hifi DTOs
+            // Music DTOs
             crate::dtos::music::SearchResponse,
-            crate::dtos::music::SearchData,
             crate::dtos::music::TrackItem,
             crate::dtos::music::AlbumData,
             crate::dtos::music::ArtistData,
@@ -140,7 +137,7 @@ const BEARER_AUTH: &str = "bearer_auth";
         (name = "Users", description = "User management endpoints"),
         (name = "Rooms", description = "Room management endpoints"),
         (name = "Friends", description = "Friends management endpoints"),
-        (name = "Hifi", description = "Hifi search and track endpoints"),
+        (name = "Music", description = "Search tracks and get their audio (Jamendo)"),
         (name = "Invitations", description = "Room invitations endpoints"),
         (name = "Queue", description = "Queue management endpoints"),
         (name = "Subscriptions", description = "Subscription management endpoints"),
@@ -227,11 +224,7 @@ mod tests {
     #[test]
     fn public_routes_opt_out_of_the_token() {
         let spec = spec();
-        for (path, method) in [
-            ("/auth/register", "post"),
-            ("/auth/logout", "post"),
-            ("/hifi/stream/segment", "get"),
-        ] {
+        for (path, method) in [("/auth/register", "post"), ("/auth/logout", "post")] {
             let operation = &spec["paths"][path][method];
             assert_eq!(operation["security"], json!([{}]), "{path}");
             assert!(operation["responses"].get("401").is_none(), "{path}");

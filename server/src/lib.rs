@@ -13,8 +13,7 @@ use crate::{
     services::{
         email::{SmtpConfig, SmtpMailer},
         google::{DEFAULT_JWKS_URL, GoogleAuth},
-        music_provider::hifi::HifiProvider,
-        stream_proxy::StreamProxy,
+        music_provider::jamendo::JamendoProvider,
     },
     state::AppState,
     ws::manager::RoomManager,
@@ -63,19 +62,23 @@ pub async fn run() {
         Err(e) => exit_with(e),
     };
 
+    let music_provider = match JamendoProvider::from_env() {
+        Ok(provider) => provider,
+        Err(e) => exit_with(e),
+    };
+
     let jwt_secret = required_env("JWT_SECRET");
     let port = env::var("PORT").unwrap_or_else(|_| "3000".to_string());
     let state = AppState {
         public_url: public_url_from_env(&port),
         pool: pool.clone(),
-        stream_proxy: Arc::new(StreamProxy::from_env(&jwt_secret)),
         jwt_secret,
         google: Arc::new(GoogleAuth::new(
             required_env("GOOGLE_CLIENT_ID"),
             env::var("GOOGLE_JWKS_URL").unwrap_or_else(|_| DEFAULT_JWKS_URL.to_string()),
         )),
         rooms: Arc::new(RoomManager::default()),
-        music_provider: Arc::new(HifiProvider::from_env()),
+        music_provider: Arc::new(music_provider),
         mailer: Arc::new(mailer),
         auth_rate_limiter: auth_rate_limiter_from_env(),
     };

@@ -1,20 +1,9 @@
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
+/// Tracks matching a search, playable ones only.
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct SearchResponse {
-    pub version: String,
-    pub data: SearchData,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[derive(utoipa::ToSchema)]
-pub struct SearchData {
-    pub limit: u32,
-    pub offset: u32,
-    pub total_number_of_items: u32,
-    pub items: Vec<TrackItem>, // Restricted to tracks only!
+    pub items: Vec<TrackItem>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -24,7 +13,6 @@ pub struct TrackItem {
     pub id: i64,
     pub title: String,
     pub duration: i32,
-    pub audio_quality: Option<String>,
     pub album: Option<AlbumData>,
     pub artists: Option<Vec<ArtistData>>,
 }
@@ -44,7 +32,6 @@ impl TrackItem {
             id,
             title: title.unwrap_or_else(|| format!("Track {id}")),
             duration: duration.unwrap_or(0),
-            audio_quality: None,
             album: (album.is_some() || cover.is_some()).then_some(AlbumData {
                 title: album,
                 cover,
@@ -67,14 +54,6 @@ pub struct AlbumData {
 #[derive(utoipa::ToSchema)]
 pub struct ArtistData {
     pub name: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[derive(utoipa::ToSchema)]
-pub struct TrackResponse {
-    pub version: String,
-    pub data: Value, // The API returns various manifest data
 }
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
