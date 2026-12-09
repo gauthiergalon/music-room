@@ -1,65 +1,56 @@
-"""Stand-in for the HiFi API, for load tests.
+"""Stand-in for the Jamendo API, for load tests.
 
-Serves the two endpoints the backend calls when a track is queued: its
-metadata (/info/) and its playback manifest (/track/), the latter with a
-direct file URL so no further request is needed.
+Serves /tracks/, the only endpoint the backend calls: by id when a track is
+queued (its metadata and stream URL), and by free-text search.
 """
 
-import base64
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 
-def track_id(query):
-    try:
-        return int(query.get("id", ["0"])[0])
-    except ValueError:
-        return 0
-
-
-def info(track):
+def track(track_id, audio_format):
     return {
-        "version": "2.0",
-        "data": {
-            "id": track,
-            "title": f"Load test track {track}",
-            "duration": 180,
-            "audioQuality": "LOSSLESS",
-            "album": {"title": "Load test", "cover": None},
-            "artists": [{"name": "Load test"}],
-        },
+        "id": str(track_id),
+        "name": f"Load test track {track_id}",
+        "duration": 180,
+        "artist_name": "Load test",
+        "album_name": "Load test",
+        "image": "",
+        "audio": f"https://audio.invalid/{track_id}.{audio_format}",
     }
 
 
-def playback(track):
-    manifest = {
-        "mimeType": "audio/flac",
-        "codecs": "flac",
-        "encryptionType": "NONE",
-        "urls": [f"https://audio.invalid/{track}.flac"],
-    }
+def envelope(results):
     return {
-        "version": "2.0",
-        "data": {
-            "trackId": track,
-            "manifestMimeType": "application/vnd.tidal.bts",
-            "manifest": base64.b64encode(json.dumps(manifest).encode()).decode(),
+        "headers": {
+            "status": "success",
+            "code": 0,
+            "error_message": "",
+            "warnings": "",
+            "results_count": len(results),
         },
+        "results": results,
     }
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
-        track = track_id(parse_qs(url.query))
-        if track <= 0:
+        if url.path.rstrip("/") != "/tracks":
             return self.reply(404, {"detail": "not found"})
-        if url.path.rstrip("/") == "/info":
-            return self.reply(200, info(track))
-        if url.path.rstrip("/") == "/track":
-            return self.reply(200, playback(track))
-        return self.reply(404, {"detail": "not found"})
+
+        query = parse_qs(url.query)
+        audio_format = query.get("audioformat", ["mp32"])[0]
+        if "search" in query:
+            return self.reply(200, envelope([track(n, audio_format) for n in range(1, 11)]))
+
+        try:
+            track_id = int(query.get("id", ["0"])[0])
+        except ValueError:
+            track_id = 0
+        results = [track(track_id, audio_format)] if track_id > 0 else []
+        return self.reply(200, envelope(results))
 
     def reply(self, status, body):
         payload = json.dumps(body).encode()

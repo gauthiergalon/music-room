@@ -38,7 +38,7 @@ services:
           cpus: "1"
           memory: 1G
 
-  # Answers like the HiFi API, instantly: the test measures our backend, not
+  # Answers like the Jamendo API, instantly: the test measures our backend, not
   # the provider, and must not send thousands of requests to the real one.
   mock-provider:
     <<: *many-connections
@@ -47,7 +47,7 @@ services:
     volumes:
       - ./mock-provider:/app:ro,Z
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/info/?id=1')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/tracks/?id=1')"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -60,7 +60,8 @@ services:
       DATABASE_URL: postgres://loadtest:loadtest@postgres:5432/musicroom
       JWT_SECRET: loadtest-secret
       GOOGLE_CLIENT_ID: loadtest
-      HIFI_API_HOST: mock-provider:8000
+      JAMENDO_API_URL: http://mock-provider:8000
+      JAMENDO_CLIENT_ID: loadtest
     ports:
       - "127.0.0.1:3100:3000"
     depends_on:
