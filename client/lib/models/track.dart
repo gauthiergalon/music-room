@@ -20,12 +20,12 @@ class Track {
       artistName = (artists.first as Map)['name']?.toString() ?? artistName;
     }
 
+    // The cover is a full image URL from the music provider.
     String? coverUrl;
     final album = json['album'];
-    if (album is Map && album['cover'] is String) {
-      final formattedCover = (album['cover'] as String).replaceAll('-', '/');
-      coverUrl =
-          'https://resources.tidal.com/images/$formattedCover/320x320.jpg';
+    final cover = album is Map ? album['cover'] : null;
+    if (cover is String && Uri.tryParse(cover)?.hasScheme == true) {
+      coverUrl = cover;
     }
 
     return Track(

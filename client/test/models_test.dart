@@ -15,7 +15,10 @@ void main() {
       'artists': [
         {'name': 'Someone'},
       ],
-      'album': {'title': 'Album', 'cover': 'ab-cd-ef'},
+      'album': {
+        'title': 'Album',
+        'cover': 'https://usercontent.jamendo.com?type=album&id=1&width=300',
+      },
     });
 
     expect(track.id, 12);
@@ -23,7 +26,7 @@ void main() {
     expect(track.duration, const Duration(seconds: 215));
     expect(
       track.imageUrl,
-      'https://resources.tidal.com/images/ab/cd/ef/320x320.jpg',
+      'https://usercontent.jamendo.com?type=album&id=1&width=300',
     );
   });
 
@@ -59,7 +62,7 @@ void main() {
         'artists': [
           {'name': 'Someone'},
         ],
-        'album': {'cover': 'ab-cd'},
+        'album': {'cover': 'https://usercontent.jamendo.com?type=album&id=2'},
       },
     });
     expect(room.isPlaying, isTrue);
@@ -67,7 +70,7 @@ void main() {
     expect(room.currentTrack?.artist, 'Someone');
     expect(
       room.currentTrack?.imageUrl,
-      'https://resources.tidal.com/images/ab/cd/320x320.jpg',
+      'https://usercontent.jamendo.com?type=album&id=2',
     );
   });
 

@@ -64,29 +64,14 @@ class RoomRepository {
   }
 
   Future<String> getStreamUrl(int trackId) async {
-    final response = await ApiClient.get('/hifi/track/$trackId/stream-url');
+    final response = await ApiClient.get('/music/track/$trackId/stream-url');
     final streamUrl = response is Map ? response['stream_url'] : null;
 
     if (streamUrl is! String || streamUrl.isEmpty) {
       throw ApiException('No stream URL found for track $trackId');
     }
 
-    return resolveStreamUrl(streamUrl, ApiClient.baseUrl);
-  }
-
-  /// The backend answers with either the provider's URL or, for streams it
-  /// has to relay (HLS in a browser), a path on its own API.
-  static String resolveStreamUrl(String streamUrl, String apiBaseUrl) {
-    final uri = Uri.parse(streamUrl);
-    if (uri.hasScheme) return streamUrl;
-
-    final base = Uri.parse(apiBaseUrl);
-    final basePath = base.path.endsWith('/')
-        ? base.path.substring(0, base.path.length - 1)
-        : base.path;
-    return base
-        .replace(path: '$basePath${uri.path}', query: uri.query)
-        .toString();
+    return streamUrl;
   }
 
   Future<void> delegateDevice(
