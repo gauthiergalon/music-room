@@ -6,10 +6,21 @@ import 'package:mobile/core/exceptions/api_exception.dart';
 import 'package:mobile/models/room.dart';
 import 'package:mobile/models/track.dart';
 import 'package:mobile/services/audio_service.dart';
+import 'package:mobile/services/media_notification.dart';
 import 'package:mobile/services/room_repository.dart';
 import 'package:mobile/services/websocket_service.dart';
 
 class _FakeEngine implements PlaybackEngine {
+  RemoteCommands? commands;
+  ({bool canControl, bool hasNext})? remoteControls;
+
+  @override
+  set remoteCommands(RemoteCommands? commands) => this.commands = commands;
+
+  @override
+  void showRemoteControls({required bool canControl, required bool hasNext}) =>
+      remoteControls = (canControl: canControl, hasNext: hasNext);
+
   bool playing = false;
   bool completed = false;
   Duration pos = Duration.zero;
@@ -400,6 +411,34 @@ void main() {
       expect(socket.sentOf('NextTrack'), [
         {'item_id': 'item-1'},
       ]);
+    });
+
+    test('the notification buttons act on the room', () async {
+      await join();
+      socket.emit(
+        'RoomState',
+        roomState(trackId: 1, queue: [queued('q2', 2, 1)]),
+      );
+      await settle();
+      expect(engine.remoteControls, (canControl: true, hasNext: true));
+
+      engine.commands!.next();
+      expect(socket.sentOf('NextTrack'), [
+        {'item_id': 'item-1'},
+      ]);
+
+      engine.commands!.pause();
+      expect(socket.sentOf('Pause'), hasLength(1));
+    });
+
+    test('listeners get no notification buttons', () async {
+      await join(owner: 'someone-else');
+      socket.emit('RoomState', roomState(trackId: 1));
+      await settle();
+      expect(engine.remoteControls?.canControl, isFalse);
+
+      engine.commands!.next();
+      expect(socket.sentOf('NextTrack'), isEmpty);
     });
 
     test('a track queued twice in a row is skipped once per entry', () async {

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:app_links/app_links.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:audio_service/audio_service.dart' as audio_service;
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +19,7 @@ import 'controllers/invitations_controller.dart';
 import 'controllers/room_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'services/audio_service.dart';
+import 'services/media_notification.dart';
 import 'widgets/battery_optimization_dialog.dart';
 import 'screens/login_page.dart';
 import 'screens/main_screen.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
 
   await ApiClient.init();
 
+  MediaNotification? notification;
   if (_isDesktop) {
     // just_audio has no Linux/Windows implementation of its own: playback
     // goes through libmpv. There are no background controls on desktop.
@@ -50,10 +52,16 @@ Future<void> main() async {
       logger.error('Audio playback unavailable: libmpv not found', error: e);
     }
   } else {
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.music_room.bg_audio.channel.audio',
-      androidNotificationChannelName: 'Music Room Playback',
-      androidNotificationOngoing: true,
+    // The media notification (lock screen, headphones and Bluetooth controls
+    // too). Its buttons act on the room, see MediaNotification.
+    notification = await audio_service.AudioService.init(
+      builder: MediaNotification.new,
+      config: const audio_service.AudioServiceConfig(
+        androidNotificationChannelId: 'com.music_room.bg_audio.channel.audio',
+        androidNotificationChannelName: 'Music Room Playback',
+        androidNotificationOngoing: true,
+        androidNotificationIcon: 'drawable/ic_notification',
+      ),
     );
   }
 
@@ -63,7 +71,9 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthController()),
-        ChangeNotifierProvider(create: (_) => AudioService()),
+        ChangeNotifierProvider(
+          create: (_) => AudioService(notification: notification),
+        ),
         // The room controller needs to know who is logged in to tell whether
         // this device controls the playback.
         ChangeNotifierProxyProvider<AuthController, RoomController>(

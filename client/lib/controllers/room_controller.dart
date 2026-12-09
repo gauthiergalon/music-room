@@ -9,6 +9,7 @@ import '../models/room.dart';
 import '../models/room_user.dart';
 import '../models/track.dart';
 import '../services/audio_service.dart';
+import '../services/media_notification.dart';
 import '../services/playback_sync.dart';
 import '../services/queue_order.dart';
 import '../services/room_repository.dart';
@@ -59,6 +60,17 @@ class RoomController extends ChangeNotifier with WidgetsBindingObserver {
     _ws.onRoomUnavailable = _onRoomUnavailable;
     _ws.roomProbe = _roomRepository.isRoomAvailable;
     _ws.state.addListener(_onConnectionStateChanged);
+    _audio.remoteCommands = RemoteCommands(
+      play: () {
+        if (!isPlaying) togglePlay();
+      },
+      pause: () {
+        if (isPlaying) togglePlay();
+      },
+      next: skipNext,
+      restart: () => seekTo(Duration.zero),
+      seek: seekTo,
+    );
   }
 
   // ---------------------------------------------------------------- state
@@ -169,6 +181,7 @@ class RoomController extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _disposed = true;
+    _audio.remoteCommands = null;
     WidgetsBinding.instance.removeObserver(this);
     _completedSubscription?.cancel();
     _driftTimer?.cancel();
@@ -179,7 +192,13 @@ class RoomController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    // The notification buttons follow who controls the room.
+    _audio.showRemoteControls(
+      canControl: canControl,
+      hasNext: queue.isNotEmpty,
+    );
+    notifyListeners();
   }
 
   // ---------------------------------------------------------------- rooms

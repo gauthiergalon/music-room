@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:audio_service/audio_service.dart' show MediaItem;
 
 import '../core/logger/logger.dart';
 import '../models/track.dart';
+import 'media_notification.dart';
 
 /// What the room logic needs from an audio player.
 abstract class PlaybackEngine {
@@ -35,21 +36,61 @@ abstract class PlaybackEngine {
 
   /// Stops playback and unloads the current track.
   Future<void> stop();
+
+  /// The room actions the media notification triggers.
+  set remoteCommands(RemoteCommands? commands);
+
+  /// Which buttons the media notification shows.
+  void showRemoteControls({required bool canControl, required bool hasNext});
 }
 
 /// Audio player. Notifies its listeners when the current track changes.
 class AudioService extends ChangeNotifier implements PlaybackEngine {
   final AudioPlayer _audioPlayer = AudioPlayer();
-  StreamSubscription<PlaybackEvent>? _eventSubscription;
+
+  /// The media notification, where the platform has one (not on desktop).
+  final MediaNotification? _notification;
+  final List<StreamSubscription<Object?>> _subscriptions = [];
   Track? _currentTrack;
 
-  AudioService() {
-    _eventSubscription = _audioPlayer.playbackEventStream.listen(
-      (_) {},
-      onError: (Object error, StackTrace stackTrace) {
-        logger.error('Audio playback error', error: error);
-      },
+  AudioService({MediaNotification? notification})
+    : _notification = notification {
+    _subscriptions.add(
+      _audioPlayer.playbackEventStream.listen(
+        (_) => _syncNotification(),
+        onError: (Object error, StackTrace stackTrace) {
+          logger.error('Audio playback error', error: error);
+        },
+      ),
     );
+    _subscriptions.add(
+      _audioPlayer.playingStream.listen((_) => _syncNotification()),
+    );
+    _subscriptions.add(_audioPlayer.durationStream.listen(_showDuration));
+  }
+
+  @override
+  set remoteCommands(RemoteCommands? commands) =>
+      _notification?.commands = commands;
+
+  @override
+  void showRemoteControls({required bool canControl, required bool hasNext}) =>
+      _notification?.setControls(canControl: canControl, hasNext: hasNext);
+
+  void _syncNotification() {
+    _notification?.updatePlayer(
+      playing: _audioPlayer.playing,
+      processingState: _audioPlayer.processingState,
+      position: _audioPlayer.position,
+      bufferedPosition: _audioPlayer.bufferedPosition,
+    );
+  }
+
+  void _showDuration(Duration? duration) {
+    final notification = _notification;
+    final item = notification?.mediaItem.value;
+    if (notification == null || item == null || duration == null) return;
+    notification.mediaItem.add(item.copyWith(duration: duration));
   }
 
   Track? get currentTrack => _currentTrack;
@@ -99,16 +140,17 @@ class AudioService extends ChangeNotifier implements PlaybackEngine {
     _setCurrentTrack(track);
 
     final imageUrl = track.imageUrl;
-    await _audioPlayer.setAudioSource(
-      AudioSource.uri(
-        Uri.parse(streamUrl),
-        tag: MediaItem(
-          id: track.id.toString(),
-          title: track.title,
-          artist: track.artist,
-          artUri: imageUrl != null ? Uri.parse(imageUrl) : null,
-        ),
+    _notification?.mediaItem.add(
+      MediaItem(
+        id: track.id.toString(),
+        title: track.title,
+        artist: track.artist,
+        duration: track.duration > Duration.zero ? track.duration : null,
+        artUri: imageUrl != null ? Uri.tryParse(imageUrl) : null,
       ),
+    );
+    await _audioPlayer.setAudioSource(
+      AudioSource.uri(Uri.parse(streamUrl)),
       initialPosition: initialPosition,
     );
   }
@@ -138,6 +180,8 @@ class AudioService extends ChangeNotifier implements PlaybackEngine {
     logger.debug('Audio stop');
     _setCurrentTrack(null);
     await _audioPlayer.stop();
+    // Nothing to show any more: the notification goes away.
+    _notification?.mediaItem.add(null);
   }
 
   void _setCurrentTrack(Track? track) {
@@ -148,7 +192,9 @@ class AudioService extends ChangeNotifier implements PlaybackEngine {
 
   @override
   void dispose() {
-    _eventSubscription?.cancel();
+    for (final subscription in _subscriptions) {
+      subscription.cancel();
+    }
     _audioPlayer.dispose();
     super.dispose();
   }
