@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../models/user.dart';
-import '../edit_dialog.dart';
+import '../edit_sheet.dart';
 import '../profile_info_tile.dart';
 import 'profile_action.dart';
 import 'profile_dialogs.dart';
@@ -26,10 +26,17 @@ class _ProfileAccountCardState extends State<ProfileAccountCard> {
   AuthController get _auth => context.read<AuthController>();
 
   void _editUsername() {
-    showEditDialog(
+    showTextEditSheet(
       context,
-      title: 'Username',
-      currentValue: widget.user.username,
+      title: 'Change username',
+      subtitle: 'How other listeners see you.',
+      label: 'Username',
+      icon: Icons.alternate_email,
+      initialValue: widget.user.username,
+      // The server accepts 3 to 24 characters.
+      validator: (value) => value.length < 3 || value.length > 24
+          ? 'Between 3 and 24 characters'
+          : null,
       onSave: (newValue) => runProfileAction(
         context,
         () => _auth.updateUsername(newValue),
@@ -39,11 +46,20 @@ class _ProfileAccountCardState extends State<ProfileAccountCard> {
   }
 
   void _editEmail() {
-    showEditDialog(
+    showTextEditSheet(
       context,
-      title: 'Email Address',
-      currentValue: widget.user.email ?? '',
-      isEmail: true,
+      title: 'Change email',
+      subtitle:
+          'A confirmation link is sent to the new address; the change '
+          'applies once you open it.',
+      label: 'Email address',
+      icon: Icons.mail_outline,
+      initialValue: widget.user.email ?? '',
+      keyboardType: TextInputType.emailAddress,
+      validator: (value) =>
+          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)
+          ? null
+          : 'Enter a valid email address',
       onSave: (newValue) => runProfileAction(
         context,
         () => _auth.updateEmail(newValue),
@@ -64,7 +80,7 @@ class _ProfileAccountCardState extends State<ProfileAccountCard> {
       return;
     }
 
-    showPasswordDialog(
+    showPasswordSheet(
       context,
       onSave: (passwords) => runProfileAction(
         context,
@@ -75,7 +91,7 @@ class _ProfileAccountCardState extends State<ProfileAccountCard> {
   }
 
   void _editGenres() {
-    showFavoriteGenresDialog(
+    showFavoriteGenresSheet(
       context,
       current: widget.user.favoriteGenres ?? const [],
       onSave: (genres) async {
@@ -94,8 +110,9 @@ class _ProfileAccountCardState extends State<ProfileAccountCard> {
   }
 
   Future<void> _editPrivacy() async {
-    final selected = await showPrivacyDialog(context, widget.user.privacyLevel);
-    if (selected == null || !mounted) return;
+    final current = widget.user.privacyLevel;
+    final selected = await showPrivacySheet(context, current);
+    if (selected == null || selected == current || !mounted) return;
 
     setState(() => _isUpdatingPrivacy = true);
     try {

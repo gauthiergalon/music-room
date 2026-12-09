@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../controllers/room_controller.dart';
 import '../services/websocket_service.dart';
 import '../widgets/player.dart';
-import '../widgets/listeners_dialog.dart';
+import '../widgets/listeners_sheet.dart';
 import '../widgets/queue_bottom_sheet.dart';
 import '../core/theme.dart';
 
@@ -72,7 +72,7 @@ class RoomOverlay extends StatelessWidget {
                       IconButton(
                         tooltip: 'Listeners',
                         icon: const Icon(Icons.people_rounded),
-                        onPressed: () => showListenersDialog(context),
+                        onPressed: () => showListenersSheet(context),
                         style: IconButton.styleFrom(
                           backgroundColor: theme.colorScheme.primary,
                           foregroundColor: theme.colorScheme.onPrimary,

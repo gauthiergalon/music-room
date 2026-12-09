@@ -14,6 +14,10 @@ class FriendsController extends ChangeNotifier {
   List<Friend> get pendingRequests =>
       _friends.where((f) => f.isPending && !f.isSender).toList();
 
+  /// Requests sent by the current user that are waiting for an answer.
+  List<Friend> get sentRequests =>
+      _friends.where((f) => f.isPending && f.isSender).toList();
+
   List<Friend> get acceptedFriends =>
       _friends.where((f) => !f.isPending).toList();
 

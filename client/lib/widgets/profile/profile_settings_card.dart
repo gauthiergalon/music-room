@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../core/exceptions/api_exception.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../models/user.dart';
-import '../../screens/friends_page.dart';
+import '../friends_sheet.dart';
 import '../google/google_web_sign_in.dart';
+import '../option_sheet.dart';
 import 'profile_action.dart';
 
-/// Friends, email verification, Google link and subscription.
+/// Theme, friends, email verification, Google link and subscription.
 class ProfileSettingsCard extends StatelessWidget {
   const ProfileSettingsCard({super.key, required this.user});
 
@@ -47,17 +49,13 @@ class ProfileSettingsCard extends StatelessWidget {
     return Card(
       child: Column(
         children: [
+          const _ThemeModeTile(),
           ListTile(
             leading: const Icon(Icons.people_outline),
             title: const Text('Manage Friends'),
             subtitle: const Text('View and add friends'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const FriendsPage()),
-              );
-            },
+            onTap: () => showFriendsSheet(context),
           ),
           ListTile(
             leading: const Icon(Icons.mark_email_read_outlined),
@@ -139,6 +137,61 @@ class ProfileSettingsCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Light, dark, or the device's theme. The colours still follow the cover of
+/// the current track in both.
+class _ThemeModeTile extends StatelessWidget {
+  const _ThemeModeTile();
+
+  static const _options = [
+    SheetOption(
+      value: ThemeMode.system,
+      icon: Icons.brightness_auto_outlined,
+      label: 'System default',
+      description: 'Follows the light or dark mode of your device',
+    ),
+    SheetOption(
+      value: ThemeMode.light,
+      icon: Icons.light_mode_outlined,
+      label: 'Light',
+      description: 'Always light',
+    ),
+    SheetOption(
+      value: ThemeMode.dark,
+      icon: Icons.dark_mode_outlined,
+      label: 'Dark',
+      description: 'Always dark',
+    ),
+  ];
+
+  Future<void> _choose(BuildContext context, ThemeMode current) async {
+    final controller = context.read<ThemeController>();
+    final mode = await showOptionSheet<ThemeMode>(
+      context,
+      title: 'Theme',
+      subtitle: 'Colours follow the cover of the track playing.',
+      options: _options,
+      selected: current,
+    );
+    if (mode != null) await controller.setThemeMode(mode);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = context.select<ThemeController, ThemeMode>(
+      (controller) => controller.themeMode,
+    );
+    final option = _options.firstWhere((option) => option.value == mode);
+
+    return ListTile(
+      leading: Icon(option.icon),
+      title: const Text('Theme'),
+      subtitle: Text(option.label),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _choose(context, mode),
     );
   }
 }
